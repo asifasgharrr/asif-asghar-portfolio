@@ -1,4 +1,4 @@
-from flask import Flask, render_template, abort, jsonify, request, make_response
+from flask import Flask, render_template, abort, jsonify, request, make_response, send_from_directory
 import json
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -85,6 +85,10 @@ def robots():
     response = make_response(body)
     response.headers["Content-Type"] = "text/plain; charset=utf-8"
     return response
+
+@app.route("/BingSiteAuth.xml")
+def bing_site_auth():
+    return send_from_directory(BASE / "static", "BingSiteAuth.xml", mimetype="application/xml")
 
 @app.route("/sitemap.xml")
 def sitemap():
