@@ -5,6 +5,7 @@ from xml.sax.saxutils import escape
 
 app = Flask(__name__)
 BASE = Path(__file__).resolve().parent
+SITE_URL = "https://asif-asghar-portfolio.vercel.app"
 
 with open(BASE / "data" / "projects.json", encoding="utf-8") as f:
     PROJECTS = json.load(f)
@@ -30,6 +31,10 @@ SKILL_GROUPS = {
     "Web & Product": ["Next.js", "React", "Tailwind CSS", "Supabase", "Vercel", "Shopify"],
 }
 
+@app.context_processor
+def inject_site_url():
+    return {"site_url": SITE_URL}
+
 @app.after_request
 def security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -38,8 +43,7 @@ def security_headers(response):
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-    if request.is_secure:
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Cache-Control"] = (
         "public, max-age=3600, must-revalidate"
         if response.mimetype in {"text/css", "application/javascript", "image/svg+xml", "image/jpeg", "image/png", "image/webp", "image/avif"}
@@ -47,8 +51,8 @@ def security_headers(response):
     )
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; img-src 'self' data:; media-src 'none'; object-src 'none'; "
-        "frame-src 'none'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; "
-        "script-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; "
+        "frame-src 'none'; manifest-src 'self'; style-src 'self'; "
+        "script-src 'self'; font-src 'self' data:; connect-src 'self'; "
         "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
     )
     return response
@@ -80,7 +84,7 @@ def robots():
     body = (
         "User-agent: *\n"
         "Allow: /\n"
-        f"Sitemap: {request.url_root.rstrip('/')}/sitemap.xml\n"
+        f"Sitemap: {SITE_URL}/sitemap.xml\n"
     )
     response = make_response(body)
     response.headers["Content-Type"] = "text/plain; charset=utf-8"
@@ -92,7 +96,7 @@ def bing_site_auth():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    base_url = request.url_root.rstrip("/")
+    base_url = SITE_URL
     urls = [base_url + "/"] + [base_url + f"/projects/{p['slug']}" for p in PROJECTS]
     body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
     body += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
